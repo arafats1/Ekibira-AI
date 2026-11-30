@@ -19,7 +19,7 @@ docker image inspect kibira-web:latest >/dev/null 2>&1 && docker tag kibira-web:
 # during npm ci, so retry the build a couple of times before giving up.
 for attempt in 1 2 3; do
   echo "==> Building (attempt $attempt)"
-  "${DC[@]}" build app && break
+  "${DC[@]}" build --build-arg ENV_HASH="$(sha256sum /opt/kibiraweb/.env | cut -c1-16)" app && break
   [ "$attempt" = 3 ] && { echo "!! Build failed 3 times" >&2; exit 1; }
   sleep 15
 done

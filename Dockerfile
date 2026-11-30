@@ -15,6 +15,9 @@ COPY . .
 
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1
+# Docker doesn't rebuild when only the secret file changes, so the deploy script
+# passes a fingerprint of the env file: any change to it forces a fresh build.
+ARG ENV_HASH
 RUN --mount=type=secret,id=app_env,target=/opt/app/.env.production.local \
     npm run build
 
