@@ -1,0 +1,47 @@
+# Kibira AI website (Next.js) on the Contabo VPS, served by the shared Caddy
+# (/opt/edge) at https://www.kibiraai.com.
+#
+# Used on the server from /opt/kibiraweb/src (synced there by GitHub Actions):
+#   docker compose -f deploy/docker-compose.yml up -d --build
+#
+# /opt/kibiraweb/.env holds the production variables (NEXT_PUBLIC_STRAPI_URL, OPENAI_API_KEY). It is
+# used twice: as a build secret (Next.js bakes NEXT_PUBLIC_* into the bundle)
+# and as the runtime environment.
+name: kibiraweb
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      secrets:
+        - app_env
+    image: kibira-web:latest
+    restart: unless-stopped
+    env_file:
+      - /opt/kibiraweb/.env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      web:
+        aliases: [kibiraweb-app] # Caddy proxies to kibiraweb-app:3000
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+secrets:
+  app_env:
+    file: /opt/kibiraweb/.env
+
+networks:
+  web:
+    external: true
+    name: web
